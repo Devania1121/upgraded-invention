@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Arah Pasar</title>
+<meta name="claude:search" content="Papan sinyal trading XAUUSD dan BTCUSD berbahasa Indonesia: arah buy atau sell, entry, stop loss, tiga take profit, chart candle, hitung lot, riwayat dan statistik hasil. Tampilan gelap kehijauan untuk HP dan desktop. Signal board, trading signals dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1412">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arah Pasar">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e1412;--card:#17201d;--in:#0f1614;--line:#2b3833;--ink:#f1f5f2;--mut:#9dada6;--buy:#7fdba6;--buybg:#1c3a2b;--sell:#f59a8e;--sellbg:#432522;--gold:#e8c87a;--goldbg:#3a3220}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.2}
+.wrap{max-width:1180px;margin:auto;padding:0 16px 112px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.mut{color:var(--mut)}.b{color:var(--buy)}.s{color:var(--sell)}.g{color:var(--gold)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sp{justify-content:space-between}
+.pill{border-radius:9px;padding:4px 10px;font-size:14px;font-weight:600;background:#222d29;color:var(--mut);white-space:nowrap}
+.pill.b{background:var(--buybg);color:var(--buy)}.pill.s{background:var(--sellbg);color:var(--sell)}.pill.g{background:var(--goldbg);color:var(--gold)}
+.seg{display:flex;border:1px solid var(--line);border-radius:13px;padding:3px}
+.seg button{min-height:38px;padding:0 13px;border-radius:10px;color:var(--mut);font-weight:600}.seg [aria-pressed=true]{background:#2c3934;color:var(--ink)}
+.btn{min-height:46px;padding:0 16px;border:1px solid var(--line);border-radius:13px;font-weight:600;flex:1;background:#1d2824}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 14px}
+h1{font-size:32px;line-height:1.05;font-weight:800}
+.ic{width:46px;height:46px;border-radius:50%;background:#1d2824;display:grid;place-items:center;color:var(--mut)}.ic.on{color:var(--buy)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--buy);margin-right:6px}.dot.off{background:var(--sell)}
+#top{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,34%);gap:4px 14px;align-items:center;margin-top:12px}
+#px{font-size:38px;font-weight:800;line-height:1.15}#px small{font-size:.72em;color:var(--mut)}
+#spark{width:100%;height:56px}
+.cols{display:grid;gap:14px;margin-top:14px;align-items:start}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.stack{display:grid;gap:14px}
+.sig .big{font-size:28px;font-weight:800;line-height:1}.arr{width:38px;height:38px;border-radius:10px;display:grid;place-items:center}
+.num{font-size:26px;font-weight:800}
+.lv{display:flex;min-height:44px;align-items:center;gap:4px 10px;flex-wrap:wrap;margin:12px 0 4px;width:100%;text-align:left;font-weight:700}.lv i{font-style:normal;font-weight:600;margin-right:4px;font-size:14px}@media(max-width:420px){.lv{font-size:15px;gap:4px 8px}.lv i{font-size:13px}}
+.rail{position:relative;height:26px;margin:8px 5px}.rail::before{content:"";position:absolute;inset:11px 0;background:#2b3833}
+.rail b{position:absolute;top:6px;width:2px;height:14px;background:#6d7e77}.rail u{position:absolute;top:11px;height:4px}.rail em{position:absolute;top:6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink);border:3px solid var(--card);box-shadow:0 0 0 1px var(--mut);transition:left .3s}
+.more{border-top:1px solid var(--line);margin-top:10px;padding-top:12px;display:grid;gap:12px}
+.lot{display:flex;align-items:center;gap:10px}.lot input{width:100%;min-height:50px;background:var(--in);border:1px solid var(--line);border-radius:13px;padding:0 14px;font-size:17px;font-weight:600}
+.his{padding:0}.his>div{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:2px 10px;padding:12px 16px;border-top:1px solid var(--line);align-items:center;font-size:15px}.his>div:first-child{border:0}
+</style>
+
+<div class="wrap">
+<header><div><h1>Arah Pasar</h1><span class="mut" id="con">Menghubungkan…</span></div>
+<button class="ic" id="snd" aria-pressed="false" aria-label="Bunyi saat ada sinyal"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V10a6 6 0 0 1 12 0v5l2 2H3zM9 20h4"/></svg></button></header>
+<div class="seg" id="syms" style="width:max-content"></div>
+<section class="card" id="top"><div><span class="mut" id="pxl"></span><div id="px">–</div><span id="chg"></span></div><svg id="spark" aria-hidden="true"></svg></section>
+
+<p class="pill g" id="err" role="alert" style="white-space:normal;margin-top:12px;padding:12px" hidden></p>
+<section class="card" id="cal" style="margin-top:14px"></section>
+<main id="v-dash" class="cols"><div class="stack" id="sigs"></div>
+<section class="stack"><div class="row sp"><h2>Riwayat</h2><div class="seg" id="hf"></div></div><div class="card his" id="his"></div></section></main>
+
+<style>
+#cv{width:100%;height:clamp(340px,56vh,520px);display:block;margin-top:12px}
+#tl>div,#lvs>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+</style>
+<main id="v-chart" class="cols" hidden><section class="card" style="padding:14px"><div class="row sp"><div class="seg" id="tfs"></div><div class="seg" id="cm"></div></div><svg id="cv" role="img" aria-label="Chart candle dengan level sinyal"></svg></section>
+<section class="stack"><div class="card" id="lvs"></div><div class="card" id="tl"></div></section></main>
+
+<style>
+.st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}.st b{display:block;font-size:26px;font-weight:800;line-height:1.2}.st span{font-size:14px;color:var(--mut)}
+.eq{width:100%;height:110px;display:block}
+</style>
+<main id="v-stat" hidden><div class="row sp" style="margin-top:16px"><h2>Hasil sinyal</h2></div><p class="mut" id="sfn" style="margin:8px 0 0;max-width:68ch"></p><div class="cols" id="stat"></div>
+<section class="card" style="margin-top:14px"><h2>Cara sinyal dibuat</h2><p class="mut" style="margin-top:8px;max-width:75ch">Sinyal hanya muncul bila tren timeframe besar jelas (EMA50) dan ada fair value gap baru searah tren. Entry limit di tepi zona, SL di balik zona. TP1, TP2, TP3 berjarak 1, 2, dan 3 kali risiko, ditutup 50%, 30%, dan 20%. Setelah TP1 kena, SL pindah ke entry (BE). 1R berarti sebesar risiko awal.</p><p class="mut" style="margin-top:8px;max-width:75ch">Status final dihitung ulang saat candle M5 tutup. Bila SL dan TP tersentuh di candle yang sama, dihitung SL, jadi status di tengah candle bisa berubah.</p><p class="mut" style="margin-top:8px;max-width:75ch">Aturan ini bisa rugi, termasuk rugi beruntun. Hasil masa lalu tidak menjamin hasil berikutnya, dan ini bukan nasihat keuangan.</p></section></main>
+<main id="v-set" class="cols" hidden><div class="stack" id="setb"></div></main>
+</div>
+<style>
+nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;translate:-50%;width:min(420px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);background:#1f2a26;border:1px solid var(--line);border-radius:24px;padding:6px;z-index:5}
+nav button{min-height:50px;border-radius:18px;font-weight:600;color:var(--mut)}nav [aria-pressed=true]{background:var(--buy);color:#0c2117}
+#toast{position:fixed;left:50%;translate:-50%;bottom:96px;background:var(--ink);color:#111;padding:10px 16px;border-radius:12px;font-weight:600;z-index:9;width:max-content;max-width:90vw}
+</style>
+<nav id="nav"></nav><div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('ap-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('ap-'+k,JSON.stringify(v))}catch{}}};
+const MODE={intraday:'Intraday',scalping:'Scalping'};
+const st={sym:store.get('sym','XAUUSD'),view:'dash',hf:'semua',tf:300,cm:'scalping',src:'uji',open:{},risk:store.get('risk',''),cent:store.get('cent',false),snd:false};
+let D=null,online=false,lastMsg=0,ac=null;
+const S=()=>D[st.sym],now=()=>Date.now()/1000;
+const f=n=>(Number(n)+(off(st.sym)?.v||0)).toFixed(S().meta.digits);
+const tm=(t,day)=>new Date(t*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23',...(day?{day:'numeric',month:'short'}:{})});
+const ago=t=>{const m=Math.max(0,Math.floor((now()-t)/60));return m<1?'baru saja':m<60?m+' mnt':m<1440?Math.floor(m/60)+' jam':Math.floor(m/1440)+' hari'};
+const pips=(a,b)=>Math.abs(a-b)/S().meta.pip;
+const seg=(id,items,cur,fn)=>{$(id).innerHTML=items.map(([k,l])=>`<button data-k="${esc(k)}" aria-pressed="${k==cur}">${esc(l)}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('[data-k]');if(b)fn(b.dataset.k)}};
+const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3500)};
+const arrow=d=>`<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d>0?'M10 17V3M4 9l6-6 6 6':'M10 3v14M4 11l6 6 6-6'}"/></svg>`;
+
+/* posisi pada rel: SL, Entry, TP1..3 berjarak sama */
+const railPos=(s,p)=>{const L=[s.sl0,s.entry,...s.tps];for(let i=0;i<4;i++){const k=(p-L[i])/(L[i+1]-L[i]);if(k<=1||i==3)return Math.max(0,Math.min(1,(i+Math.max(0,k))/4))*100}};
+const exitPx=(s,q)=>s.d>0?q[0]:q[1];
+function status(s,q){
+  if(s.state=='waiting'){return{pill:'Menunggu entry',c:'',n:Math.round(pips(s.d>0?q[1]:q[0],s.entry)),u:'pips ke entry',nc:''}}
+  const p=s.d*(exitPx(s,q)-s.entry)/S().meta.pip,k=p/s.risk;
+  return{pill:s.hit?`TP${s.hit} kena, SL di entry`:'Aktif',c:s.hit?'b':'g',n:(p>=0?'+':'−')+Math.abs(Math.round(p)),u:'pips',nc:p>=0?'b':'s',
+    note:s.hit||k>.4?['Entry terlewat, jangan kejar','g']:k<-.6?['Harga mendekati SL','s']:['Harga masih dekat entry','b']};
+}
+function lotText(s){const r=parseFloat(String(st.risk).replace(',','.'));if(!(r>0))return'–';
+  const per=pips(s.entry,s.sl0)*S().meta.pip*S().meta.contract*(st.cent?.01:1),l=Math.floor(r/per*100+1e-9)/100;return l<.01?'< 0,01':l.toLocaleString('id-ID',{minimumFractionDigits:2})}
+function card(m){
+  const s=S().cur[m];
+  if(!s)return`<section class="card"><div class="row sp"><h2>${MODE[m]}</h2><span class="pill">Belum ada setup</span></div><p class="mut" style="margin-top:10px">Dicek lagi setiap candle ${m=='scalping'?'M5':'M15'} tutup. Tidak ada sinyal berarti syaratnya belum terpenuhi.</p></section>`;
+  const c=s.d>0?'b':'s',op=st.open[s.id];
+  return`<section class="card sig" data-m="${m}"><div class="row sp"><h2>${MODE[m]}</h2><span class="pill" data-x="pill"></span></div>
+<div class="row sp" style="margin-top:10px"><div class="row"><span class="arr pill ${c}" style="padding:0">${arrow(s.d)}</span><span class="big ${c}">${s.side}</span><span class="mut">Limit</span></div><div><span class="num" data-x="n"></span> <span class="mut" data-x="u"></span></div></div>
+<button class="lv" data-a="open" aria-expanded="${!!op}"><span><i class="mut">Entry</i>${f(s.entry)}</span><span><i class="s">SL</i>${f(s.sl)}</span><span><i class="b">TP1</i>${f(s.tps[0])}</span><span class="mut" style="margin-left:auto"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" role="img" aria-label="${op?'Tutup detail':'Buka detail'}"><path d="${op?'M3 12l6-6 6 6':'M3 6l6 6 6-6'}"/></svg></span></button>
+<div class="rail" title="SL, Entry, TP1, TP2, TP3"><u data-x="fill"></u>${[0,25,50,75,100].map((x,i)=>`<b style="left:${x}%;${i?'':'background:var(--sell)'}"></b>`).join('')}<em data-x="dot"></em></div>
+<span class="pill" data-x="note"></span>
+${op?`<div class="more"><div class="row" style="gap:18px;font-weight:700"><span><i class="b" style="font-style:normal">TP2</i> ${f(s.tps[1])}</span><span><i class="b" style="font-style:normal">TP3</i> ${f(s.tps[2])}</span><span class="mut">Risiko ${Math.round(s.risk)} pips</span></div>
+<p><b>Zona entry</b> ${f(s.zone[0])}–${f(s.zone[1])} <span class="mut">(${esc(s.setup)})</span></p><p class="mut">Tren ${s.trn} ${s.d>0?'naik':'turun'} (harga di ${s.d>0?'atas':'bawah'} EMA50). Candle kuat ${s.tfn} meninggalkan fair value gap sebagai zona ${s.d>0?'demand':'supply'}. Entry menunggu harga kembali ke tepi zona, SL di balik zona.</p>
+<div class="row sp"><label for="risk-${m}"><b class="g">Hitung lot</b></label><button class="pill ${st.cent?'g':''}" data-a="cent" aria-pressed="${st.cent}" style="min-height:44px">Akun Cent ${st.cent?'aktif':'mati'}</button></div>
+<div class="lot"><input id="risk-${m}" inputmode="decimal" placeholder="Risiko (USD)" value="${esc(st.risk)}"><b style="white-space:nowrap;font-size:20px"><span data-x="lot">${lotText(s)}</span> lot</b></div>
+<p class="mut" style="font-size:14px">Perkiraan, belum termasuk komisi. Cocokkan ukuran kontrak di MT5.</p>
+<div class="row"><button class="btn" data-a="copy">Salin sinyal</button><button class="btn" data-a="chart">Lihat chart</button></div></div>`:''}</section>`;
+}
+function live(){ /* pembaruan ringan tiap tick */
+  const s=S(),q=s.q,[a,b]=f(q[0]).split('.');
+  $('px').innerHTML=`${a}<small>.${b||''}</small>`;
+  const day=Math.floor((now()+25200)/86400)*86400-25200,o=s.m5.find(x=>x[0]>=day)||s.m5[0],ch=o?(q[0]/o[1]-1)*100:0;
+  $('chg').innerHTML=`<span class="pill ${ch>=0?'b':'s'}">${ch>=0?'+':'−'}${Math.abs(ch).toFixed(2)}% hari ini</span>`;
+  $('pxl').textContent=`${st.sym} · ${off(st.sym)?'disamakan Exness':src()=='binance'?SYM[st.sym].bin.replace('USDT','/USDT'):'spot'}`;
+  const closed=shut(st.sym,now());$('con').innerHTML=`<span class="dot ${online&&!closed?'':'off'}"></span>${!online?'Terputus, menyambung lagi…':closed?'Pasar emas tutup sampai Senin':`Live · ${tm(q[2])} WIB`}`;
+  if(st.view=='dash')document.querySelectorAll('.sig').forEach(el=>{const g=s.cur[el.dataset.m];if(!g)return;const v=status(g,q),x=k=>el.querySelector(`[data-x=${k}]`);
+    x('pill').className='pill '+v.c;x('pill').textContent=`${v.pill} · ${ago(g.fill_t||g.t)}`;x('n').className='num '+v.nc;x('n').textContent=v.n;x('u').textContent=v.u;
+    const p=railPos(g,g.state=='waiting'?(g.d>0?q[1]:q[0]):exitPx(g,q));x('dot').style.left=p+'%';
+    if(g.state=='active')x('fill').style.cssText=`left:${Math.min(25,p)}%;width:${Math.abs(p-25)}%;background:var(--${p>=25?'buy':'sell'})`;
+    x('note').hidden=!v.note;if(v.note){x('note').className='pill '+v.note[1];x('note').textContent=v.note[0]}});
+  if(st.view=='chart')chart();
+}
+function spark(){const v=S().m5.slice(-60).map(b=>b[4]),a=Math.min(...v),z=Math.max(...v)-a||1,el=$('spark'),w=el.clientWidth||120;
+  el.innerHTML=`<path fill="none" stroke="var(--mut)" stroke-width="2" d="${v.map((y,i)=>(i?'L':'M')+(i/(v.length-1)*(w-6)+3).toFixed(1)+' '+(50-(y-a)/z*44).toFixed(1)).join('')}"/>`}
+function hist(){const h=S().history.filter(s=>st.hf=='semua'||s.mode==st.hf).filter(s=>s.state=='closed').slice(0,20);
+  $('his').innerHTML=h.map(s=>{const c=s.d>0?'b':'s',r=s.r<0?'s':'b';return`<div><b class="${c}">${s.side}</b><span><span class="pill ${r}">${esc(s.result)}</span></span><b class="${r}" style="text-align:right">${s.pips<0?'−':'+'}${Math.abs(s.pips).toFixed(0)} pips</b><span class="mut" style="font-size:14px">${ago(s.close_t)}</span><span class="mut" style="font-size:14px;grid-column:2/4">${MODE[s.mode]} · ${f(s.entry)}</span></div>`}).join('')||'<div><span class="mut" style="grid-column:1/4">Belum ada sinyal selesai.</span></div>'}
+function agg(tf){const o=[];for(const b of S().m5){const k=Math.floor(b[0]/tf)*tf,c=o[o.length-1];if(c&&c[0]==k){c[2]=Math.max(c[2],b[2]);c[3]=Math.min(c[3],b[3]);c[4]=b[4]}else o.push([k,...b.slice(1)])}return o}
+function chart(){
+  const el=$('cv'),W=el.clientWidth,H=el.clientHeight;if(!W)return;let s=S().cur[st.cm]||S().history.find(h=>h.mode==st.cm&&h.state=='closed');
+  const n=Math.min(70,Math.floor((W-92)/9)),b=agg(st.tf).slice(-n),q=S().q[0],R=W-78,gap=W>600?90:44,dx=(R-gap)/b.length;
+  if(s&&s.state=='closed'&&s.close_t<b[0][0])s=null;let lo=Math.min(...b.map(x=>x[3])),hi=Math.max(...b.map(x=>x[2]));if(s){lo=Math.min(lo,s.sl0,s.tps[2]);hi=Math.max(hi,s.sl0,s.tps[2])}
+  const pd=(hi-lo)*.05;lo-=pd;hi+=pd;const y=p=>12+(hi-p)/(hi-lo)*(H-42),x=i=>i*dx+dx/2;let g='';
+  if(s){let i=b.findIndex(z=>z[0]+st.tf>s.t);const x0=i<0?x(b.length-1):x(i);
+    g+=`<rect x="${x0}" y="${y(s.zone[1])}" width="${R-x0}" height="${Math.max(2,y(s.zone[0])-y(s.zone[1]))}" fill="var(--gold)" opacity=".16"/>`;
+    const lab=[['SL',s.sl0,'sell'],['Entry',s.entry,'gold'],...s.tps.map((t,k)=>['TP'+(k+1),t,'buy'])].map(l=>[...l,y(l[1])]).sort((a,c)=>a[3]-c[3]);let last=-99;
+    for(const l of lab){const ty=Math.max(l[3],last+20);last=ty;g+=`<path d="M${x0} ${l[3]}H${R}L${R+5} ${ty}" stroke="var(--${l[2]})" stroke-dasharray="6 5" fill="none"/><text x="${R+8}" y="${ty-1}" font-size="11" fill="var(--${l[2]})">${l[0]}</text><text x="${R+8}" y="${ty+10}" font-size="12" font-weight="700" fill="var(--ink)">${f(l[1])}</text>`}
+  }
+  b.forEach((c,i)=>{const u=c[4]>=c[1],k=u?'var(--buy)':'var(--sell)',t=y(Math.max(c[1],c[4])),h=Math.max(1.5,Math.abs(y(c[1])-y(c[4]))),w=Math.max(2,dx*.64);
+    g+=`<path d="M${x(i)} ${y(c[2])}V${y(c[3])}" stroke="${k}"/><rect x="${x(i)-w/2}" y="${t}" width="${w}" height="${h}" rx="1" fill="${u?k:'var(--card)'}" stroke="${k}"/>`;
+    if(i%Math.ceil(b.length/(W>600?7:4))==0)g+=`<text x="${Math.max(18,x(i))}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--mut)">${tm(c[0])}</text>`});
+  g+=`<path d="M0 ${y(q)}H${R}" stroke="var(--ink)" stroke-dasharray="2 4"/><rect x="${R-74}" y="${y(q)-11}" width="70" height="22" rx="6" fill="var(--ink)"/><text x="${R-39}" y="${y(q)+4}" font-size="12" font-weight="700" text-anchor="middle" fill="#111">${f(q)}</text>`;
+  el.innerHTML=g;
+}
+function side(){const s=S().cur[st.cm]||S().history.find(h=>h.mode==st.cm&&h.state=='closed');
+  if(!s){$('lvs').innerHTML='<p class="mut">Belum ada sinyal.</p>';$('tl').innerHTML='';return}
+  const c=s.d>0?'b':'s',done=s.state=='closed',L=[...s.tps.map((t,i)=>['TP'+(i+1)+(s.hit>i?' · kena':''),t,'b']).reverse(),['Entry',s.entry,'g'],['SL awal',s.sl0,'s']];
+  $('lvs').innerHTML=`<h2 style="margin-bottom:10px"><span class="${c}">${s.side}</span> ${MODE[s.mode]} <span class="mut" style="font-size:15px;font-weight:500">${done?'sinyal terakhir, sudah selesai':''}</span></h2>`+L.map(l=>`<div><span class="${l[2]}">${l[0]}</span><b>${f(l[1])}</b><span class="mut">${l[0]=='Entry'?'':(l[2]=='s'?'−':'+')+Math.round(pips(l[1],s.entry))+' pips'}</span></div>`).join('');
+  const nm=e=>e.k=='signal'?'Sinyal muncul':e.k=='fill'?'Entry terisi':e.k=='tp'?`TP${e.n} kena`:`Selesai: ${esc(e.result)}`;
+  $('tl').innerHTML='<h2 style="margin-bottom:10px">Kronologi</h2>'+s.events.map(e=>`<div><span>${nm(e)}</span><span class="mut">${e.p!=null?f(e.p):''}</span><span class="mut">${tm(e.t,1)}</span></div>`).join('')}
+function stats(){
+  const m=S().meta;$('sfn').textContent=`Dihitung dari ${m.bars.toLocaleString('id-ID')} candle M5 ${st.sym} sejak ${tm(m.since,1)}, ${src()=='binance'&&st.sym=='XAUUSD'?'harga token XAUT':'bukan harga Exness'}. Spread dihitung; slippage dan komisi tidak.`;
+  $('stat').innerHTML=Object.keys(MODE).map(k=>{const x=S().stats[st.src+':'+k];if(!x.n)return`<section class="card"><h2>${MODE[k]}</h2><p class="mut" style="margin-top:8px">Belum ada sinyal selesai.</p></section>`;
+    const c=x.r<0?'s':'b',v=[0,...x.eq],a=Math.min(...v),z=Math.max(...v)-a||1,Y=q=>104-(q-a)/z*98;
+    return`<section class="card"><h2>${MODE[k]} <span class="mut" style="font-size:15px;font-weight:500">${x.n} sinyal</span></h2><div class="st"><div><b class="${c}">${x.r<0?'−':'+'}${Math.abs(x.r).toFixed(1)}R</b><span>Total hasil</span></div><div><b>${Math.round(100*x.win/x.n)}%</b><span>Berakhir untung</span></div><div><b>${x.pf??'–'}</b><span>Profit factor (di atas 1 = untung)</span></div><div><b>${x.streak}</b><span>Rugi beruntun terpanjang</span></div></div><svg class="eq" viewBox="0 0 400 110" preserveAspectRatio="none" role="img" aria-label="Kurva hasil kumulatif dalam R"><path d="M0 ${Y(0)}H400" stroke="var(--line)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="${v.map((q,i)=>(i?'L':'M')+(i/(v.length-1)*400).toFixed(1)+' '+Y(q).toFixed(1)).join('')}" fill="none" stroke="var(--${x.r<0?'sell':'buy'})" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></section>`}).join('')}
+function draw(){
+  
+  seg('syms',Object.keys(SYM).map(k=>[k,k]),st.sym,k=>{st.sym=k;store.set('sym',k);st.calo=0;st.calv='';draw();if(!D?.[k]||src()!='binance')start()});
+  seg('nav',[['dash','Sinyal'],['chart','Chart'],['stat','Hasil'],['set','Atur']],st.view,k=>{st.view=k;draw();scrollTo(0,0)});
+  for(const v of['dash','chart','stat','set'])$('v-'+v).hidden=v!=st.view;
+  $('cal').hidden=!D?.[st.sym]||st.view=='stat'||st.view=='set';if(st.view=='set')setUI();if(!D?.[st.sym])return;
+  spark();
+  if(st.view=='dash'){$('sigs').innerHTML=Object.keys(MODE).map(card).join('');seg('hf',[['semua','Semua'],['intraday','Intraday'],['scalping','Scalping']],st.hf,k=>{st.hf=k;draw()});hist()}
+  if(st.view=='chart'){seg('tfs',[[300,'M5'],[900,'M15'],[3600,'H1']],st.tf,k=>{st.tf=+k;draw()});seg('cm',[['intraday','Intraday'],['scalping','Scalping']],st.cm,k=>{st.cm=k;draw()});side()}
+  if(st.view=='stat')stats();calUI();live();
+}
+$('sigs').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const m=b.closest('.sig').dataset.m,s=S().cur[m],a=b.dataset.a;
+  if(a=='open'){st.open[s.id]=!st.open[s.id];draw()}if(a=='cent'){st.cent=!st.cent;store.set('cent',st.cent);draw()}
+  if(a=='chart'){st.view='chart';st.cm=m;draw();scrollTo(0,0)}
+  if(a=='copy'){const t=`${st.sym} ${s.side} LIMIT (${MODE[m]})\nEntry ${f(s.entry)}\nSL ${f(s.sl)}\n`+s.tps.map((p,i)=>`TP${i+1} ${f(p)}`).join('\n')+(off(st.sym)?'':'\n(harga belum disamakan dengan Exness)');
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Sinyal disalin')).catch(()=>{const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();toast(ok?'Sinyal disalin':'Tidak bisa menyalin di browser ini')})}});
+$('sigs').addEventListener('input',e=>{if(e.target.id.startsWith('risk-')){st.risk=e.target.value;store.set('risk',st.risk);document.querySelectorAll('.sig').forEach(el=>{const l=el.querySelector('[data-x=lot]');if(l)l.textContent=lotText(S().cur[el.dataset.m])})}});
+const beep=()=>{if(!st.snd||!ac)return;[660,880].forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=h;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.17)})};
+$('snd').onclick=()=>{st.snd=!st.snd;ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();$('snd').classList.toggle('on',st.snd);$('snd').setAttribute('aria-pressed',st.snd);toast(st.snd?'Bunyi menyala selama halaman ini terbuka':'Bunyi mati');beep()};
+function news(sym,old,cur){for(const m in MODE){const a=old[m],b=cur[m];
+  const t=b&&(!a||a.id!=b.id)?`${b.side} baru`:b&&a.state!=b.state?'Entry terisi':b&&b.hit>a.hit?`TP${b.hit} kena`:a&&!b?'Sinyal selesai':0;
+  if(t){toast(`${sym} ${MODE[m]}: ${t}`);beep()}}}
+let ro=new ResizeObserver(()=>{if(D?.[st.sym]){spark();if(st.view=='chart')chart()}});ro.observe(document.querySelector('.wrap'));
+/* ===== Mesin sinyal: aturan sama dengan versi MT5 ===== */
+const TFM={scalping:{tf:300,trend:900,tfn:'M5',trn:'M15',expire:24},intraday:{tf:900,trend:3600,tfn:'M15',trn:'H1',expire:32}},WT=[.5,.3,.2];
+class TF{
+  constructor(s){Object.assign(this,{s,cur:null,bars:[],emas:[],atr:null,ema:null,n:0})}
+  shut(){const b=this.cur;this.cur=null;const l=this.bars[this.bars.length-1],p=l?l[4]:b[1],tr=Math.max(b[2]-b[3],Math.abs(b[2]-p),Math.abs(b[3]-p));
+    this.atr=this.atr==null?tr:this.atr+(tr-this.atr)/14;this.ema=this.ema==null?b[4]:this.ema+(b[4]-this.ema)*2/51;
+    this.bars.push(b);if(this.bars.length>4)this.bars.shift();this.emas.push(this.ema);if(this.emas.length>6)this.emas.shift();this.n++}
+  add(b){const k=Math.floor(b[0]/this.s)*this.s;let c=false;if(this.cur&&this.cur[0]!=k){this.shut();c=true}
+    if(!this.cur)this.cur=[k,b[1],b[2],b[3],b[4]];else{const x=this.cur;x[2]=Math.max(x[2],b[2]);x[3]=Math.min(x[3],b[3]);x[4]=b[4]}
+    if(b[0]+300>=k+this.s){this.shut();c=true}return c}
+  trend(){if(this.n<60)return 0;const c=this.bars[this.bars.length-1][4],e=this.ema,o=this.emas[0];return c>e&&e>o?1:c<e&&e<o?-1:0}
+}
+class Engine{
+  constructor(sym,pip,digits,spread,minRisk=0){Object.assign(this,{sym,pip,digits,spread,minRisk,tfs:{300:new TF(300),900:new TF(900),3600:new TF(3600)},cur:{scalping:null,intraday:null},history:[]})}
+  bar(b){for(const m in TFM)this.manage(m,b);const shut={};for(const s in this.tfs)shut[s]=this.tfs[s].add(b);const now=b[0]+300;
+    for(const m in TFM){const c=TFM[m];let s=this.cur[m];if(s&&s.state=='waiting'&&now-s.t>=c.expire*c.tf){this.finish(s,now,'Kedaluwarsa',null,true);s=null}
+      if(!s&&shut[c.tf])this.cur[m]=this.find(m,c,now,b[4])}}
+  find(mode,c,now,price){const tf=this.tfs[c.tf],d=this.tfs[c.trend].trend();if(!d||tf.bars.length<3||tf.n<30)return null;
+    const[a,mid,z]=tf.bars.slice(-3),atr=tf.atr;if(d*(mid[4]-mid[1])<atr)return null;const lo=d>0?a[2]:z[2],hi=d>0?z[3]:a[3];if(hi-lo<.15*atr)return null;
+    const r=x=>+x.toFixed(this.digits),e=d>0?hi:lo;if(d*(price-e)<=0)return null;
+    let risk=Math.max(Math.min(Math.max(hi-lo+.25*atr,.8*atr),2.5*atr),this.minRisk);const entry=r(e),sl=r(e-d*risk);risk=Math.abs(entry-sl);
+    return{id:`${this.sym}-${mode}-${now}`,sym:this.sym,mode,side:d>0?'BUY':'SELL',d,entry,zone:[r(lo),r(hi)],sl,sl0:sl,tps:[1,2,3].map(k=>r(entry+d*risk*k)),risk:+(risk/this.pip).toFixed(1),t:now,state:'waiting',hit:0,src:'uji',setup:`${c.tfn}–${c.trn}`,tfn:c.tfn,trn:c.trn,events:[{t:now,k:'signal',p:entry}]}}
+  finish(s,t,result,px,cancel){Object.assign(s,{state:cancel?'cancelled':'closed',close_t:t,result});
+    if(!cancel){let left=1,tot=0;for(let i=0;i<s.hit;i++){tot+=WT[i]*Math.abs(s.tps[i]-s.entry);left-=WT[i]}if(left>1e-9)tot+=left*s.d*(px-s.entry);s.pips=+(tot/this.pip).toFixed(1);s.r=+(tot/Math.abs(s.entry-s.sl0)).toFixed(3)}
+    s.events.push({t,k:'end',p:px,result});this.cur[s.mode]=null;this.history.push(s)}
+  fill(s,t){s.state='active';s.fill_t=t;s.events.push({t,k:'fill',p:s.entry})}
+  tp(s,t){const i=s.hit++;s.events.push({t,k:'tp',n:i+1,p:s.tps[i]});s.sl=s.entry;if(s.hit==3)this.finish(s,t,'TP3',s.tps[2])}
+  stop(s,t){this.finish(s,t,s.hit?`TP${s.hit} · BE`:'SL',s.sl)}
+  tick(p,t){let ch=false;const ask=p+this.spread;for(const s of Object.values(this.cur)){if(!s)continue;const d=s.d,inn=d>0?ask:p,out=d>0?p:ask;
+      if(s.state=='waiting'){if(d*(inn-s.entry)>0)continue;this.fill(s,t);ch=true}
+      if(d*(out-s.sl)<=0){this.stop(s,t);ch=true;continue}
+      while(s.state=='active'&&d*(out-s.tps[s.hit])>=0){this.tp(s,t);ch=true}}return ch}
+  /* satu candle penuh; bila SL dan TP sama-sama tersentuh, dihitung SL */
+  manage(m,b,t=b[0]+300){const s=this.cur[m];if(!s)return;const d=s.d,sh=d>0?0:this.spread,worst=(d>0?b[3]:b[2])+sh,best=(d>0?b[2]:b[3])+sh,fresh=s.state=='waiting';
+    if(fresh){if(d*((d>0?b[3]+this.spread:b[2])-s.entry)>0)return;this.fill(s,t)}
+    if(d*(worst-s.sl)<=0)return this.stop(s,t);if(fresh)return;
+    while(s.state=='active'&&d*(best-s.tps[s.hit])>=0)this.tp(s,t);
+    if(s.state=='active'&&s.hit&&d*(b[4]+sh-s.sl)<=0)this.stop(s,t)}
+  stats(){const o={};for(const m in TFM){const x=this.history.filter(s=>s.mode==m&&s.state=='closed');let w=0,l=0,k=0,worst=0,tot=0;const eq=[];
+      for(const s of x){if(s.r>0)w+=s.r;else l-=s.r;k=s.r<0?k+1:0;worst=Math.max(worst,k);tot+=s.r;eq.push(+tot.toFixed(2))}
+      o['uji:'+m]={n:x.length,win:x.filter(s=>s.r>0).length,r:+tot.toFixed(2),pf:l?+(w/l).toFixed(2):null,streak:worst,eq}}return o}
+}
+/* ===== Sumber harga (langsung dari browser, tanpa server) ===== */
+const SYM={XAUUSD:{pip:.1,contract:100,digits:2,bin:'XAUTUSDT',tw:'XAU/USD',spread:.25,min:2.5},BTCUSD:{pip:1,contract:1,digits:2,bin:'BTCUSDT',tw:'BTC/USD',spread:15,min:100}};
+const src=()=>store.get('key','')?'twelve':'binance';
+const spreadOf=s=>store.get('spread-'+s,SYM[s].spread);
+/* emas libur akhir pekan (Jumat 22:00 sampai Minggu 23:00 UTC), padahal token tetap diperdagangkan */
+const goldShut=t=>{const d=new Date(t*1000),w=d.getUTCDay(),h=d.getUTCHours();return w==6||(w==5&&h>=22)||(w==0&&h<23)};
+const shut=(s,t)=>s=='XAUUSD'&&goldShut(t);
+/* awal riwayat dikunci ke hari Senin, supaya sinyal sama setiap kali website dibuka */
+const anchor=w=>{const wk=604800,mon=345600;return Math.floor((Date.now()/1000-mon)/wk)*wk+mon-w*wk};
+const F={};let gen=0,timer=null,ws=null;
+async function getJSON(u){const c=new AbortController(),k=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal});const j=await r.json().catch(()=>null);if(!r.ok||!j||j.status=='error')throw Error(j?.message||j?.msg||'HTTP '+r.status);return j}finally{clearTimeout(k)}}
+async function binance(s,from){const u=a=>`https://data-api.binance.vision/api/v3/klines?symbol=${SYM[s].bin}&interval=5m&limit=1000&startTime=${a*1000}`,st=[];
+  for(let a=from;a<Date.now()/1000;a+=300000)st.push(a);const out=[];
+  for(let i=0;i<st.length;i+=4)for(const r of await Promise.all(st.slice(i,i+4).map(a=>getJSON(u(a)))))out.push(...r.map(k=>[k[0]/1000,+k[1],+k[2],+k[3],+k[4]]));return out}
+async function twelve(s,n){const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(SYM[s].tw)}&interval=5min&outputsize=${n}&timezone=UTC&order=asc&apikey=${encodeURIComponent(store.get('key',''))}`);
+  return j.values.map(v=>[Date.parse(v.datetime.replace(' ','T')+'Z')/1000,+v.open,+v.high,+v.low,+v.close])}
+function merge(old,add){const m=new Map(old.map(b=>[b[0],b]));for(const b of add)m.set(b[0],b);return[...m.values()].sort((a,b)=>a[0]-b[0])}
+/* hitung ulang semua dari candle yang sudah tutup, lalu tambahkan candle berjalan */
+function rebuild(s){const x=F[s],c=SYM[s],e=new Engine(s,c.pip,c.digits,spreadOf(s),c.min),t=Date.now()/1000,all=x.bars.filter(b=>!shut(s,b[0]));
+  const done=all.filter(b=>b[0]+300<=t),run=all.find(b=>b[0]+300>t);for(const b of done)e.bar(b);if(run)for(const m in TFM)e.manage(m,run,Math.floor(t));
+  x.e=e;const last=all[all.length-1];
+  return{meta:{digits:c.digits,pip:c.pip,contract:c.contract,bars:done.length,since:done[0]?.[0]},m5:all.slice(-700).map(b=>[...b]),q:[last[4],last[4]+e.spread,x.at||last[0]+300],...sig(e)}}
+const sig=e=>({cur:{...e.cur},history:e.history.slice(-60).reverse(),stats:e.stats()});
+function publish(s,quiet){const n=rebuild(s),o=D?.[s];if(o&&!quiet)news(s,o.cur,n.cur);F[s].seen=JSON.stringify(Object.values(n.cur).map(c=>c&&[c.id,c.state,c.hit]));D??={};D[s]=n;online=true;if(s==st.sym)redraw()}
+function redraw(){if(st.view=='set')return live();const a=document.activeElement,id=a?.id,p=a?.selectionStart;draw();if(id&&$(id)&&a!==$(id)){$(id).focus();try{$(id).setSelectionRange(p,p)}catch{}}}
+/* satu pembaruan candle berjalan: b = [t,o,h,l,c] */
+function push(s,b,t){const x=F[s];if(!x)return;x.at=t;lastMsg=Date.now();const l=x.bars[x.bars.length-1];if(l&&b[0]<l[0])return;const fresh=l&&b[0]>l[0];
+  if(fresh)x.bars.push(b);else x.bars[x.bars.length-1]=b;
+  if(fresh||!D?.[s])return publish(s);
+  if(shut(s,b[0])){if(s==st.sym)live();return}
+  const d=D[s];d.q=[b[4],b[4]+x.e.spread,t];const c=d.m5[d.m5.length-1];if(c&&c[0]==b[0])d.m5[d.m5.length-1]=[...b];
+  if(x.e.tick(b[4],Math.floor(t))){Object.assign(d,sig(x.e));news2(s);if(s==st.sym)redraw()}else if(s==st.sym)live()}
+/* status sinyal berubah di dalam candle: x.seen menyimpan status terakhir yang sudah diberitahukan */
+function news2(s){const c=D[s].cur,k=JSON.stringify(Object.values(c).map(c=>c&&[c.id,c.state,c.hit]));if(k!=F[s].seen){const p=JSON.parse(F[s].seen||'[]'),old={};Object.keys(c).forEach((m,i)=>{old[m]=p[i]?{id:p[i][0],state:p[i][1],hit:p[i][2]}:null});F[s].seen=k;news(s,old,c)}}
+async function load(s,g){const x=F[s]??={bars:[]};let add;
+  if(src()=='binance'){const l=x.bars[x.bars.length-1];add=await binance(s,l?l[0]:anchor(3))}
+  else{const a=anchor(1),l=x.bars[x.bars.length-1],miss=l?Math.ceil((Date.now()/1000-l[0])/300)+2:5000;add=(await twelve(s,Math.min(5000,Math.max(2,miss)))).filter(b=>b[0]>=a)}
+  if(g!=gen)return false;if(!add.length&&!x.bars.length)throw Error('Data candle kosong');x.bars=merge(x.bars,add);x.at=Date.now()/1000;return true}
+function openWS(g){const names=Object.keys(SYM).map(s=>SYM[s].bin.toLowerCase()+'@kline_5m').join('/');ws=new WebSocket('wss://data-stream.binance.vision/stream?streams='+names);const w=ws;
+  w.onmessage=e=>{if(g!=gen)return;const d=JSON.parse(e.data).data,k=d?.k;if(!k)return;const s=Object.keys(SYM).find(s=>SYM[s].bin==k.s);if(s&&F[s]?.bars.length){online=true;push(s,[k.t/1000,+k.o,+k.h,+k.l,+k.c],d.E/1000)}};
+  w.onclose=()=>{if(g==gen){online=false;if(D?.[st.sym])live();setTimeout(()=>{if(g==gen)start()},4000)}}}
+const POLL=30;
+async function start(){const g=++gen;clearTimeout(timer);try{ws?.close()}catch{}ws=null;lastMsg=Date.now();
+  if(!D?.[st.sym]){$('con').textContent='Memuat candle…';$('sigs').innerHTML='<section class="card mut">Mengambil riwayat harga dan menghitung sinyal…</section>'}
+  try{
+    if(!await load(st.sym,g))return;publish(st.sym,!D?.[st.sym]);err('');
+    if(src()=='binance'){openWS(g);const o=Object.keys(SYM).find(s=>s!=st.sym);if(await load(o,g))publish(o,!D[o])}
+    else{const loop=async()=>{if(g!=gen||document.hidden)return;try{if(!await load(st.sym,g))return;lastMsg=Date.now();const b=F[st.sym].bars;err('');online=true;const x=b[b.length-1];
+          if(D[st.sym]?.m5.at(-1)?.[0]==x[0])push(st.sym,x,Date.now()/1000);else publish(st.sym)}catch(e){fail(e)}timer=setTimeout(loop,POLL*1000)};timer=setTimeout(loop,POLL*1000)}
+  }catch(e){if(g!=gen)return;fail(e);timer=setTimeout(()=>{if(g==gen)start()},20000)}}
+function fail(e){online=false;const m=String(e.message||e);err(src()=='binance'?'Harga belum bisa diambil. Periksa koneksi. Sebagian provider di Indonesia memblokir sumber ini; bila terus gagal, pakai sumber spot emas di tab Atur.':'Twelve Data menolak permintaan: '+m);if(D?.[st.sym])live();else{$('con').textContent='Belum tersambung';$('sigs').innerHTML='';if(st.view!='set'){st.view='dash';draw()}}}
+function err(t){$('err').hidden=!t;$('err').textContent=t}
+/* selisih harga terhadap Exness */
+const okey=s=>`off-${src()}-${s}`,off=s=>store.get(okey(s),null);
+function calib(v){const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.')),q=S()?.q[0];if(!(n>0)||!q)return toast('Isi harga BID dari Exness, contoh 3624.50');
+  if(Math.abs(n/q-1)>.05)return toast('Selisihnya lebih dari 5%. Periksa lagi angkanya.');st.calo=0;st.calv='';store.set(okey(st.sym),{v:n-q,t:Date.now()/1000});draw();toast('Semua level sudah disamakan dengan Exness')}
+function calUI(){const o=off(st.sym),old=o&&Date.now()/1000-o.t>43200;if(o&&!old&&!st.calo){$('cal').innerHTML=`<div class="row sp"><span><b>Selisih Exness ${o.v>=0?'+':'−'}${Math.abs(o.v).toFixed(2)}</b> <span class="mut" style="font-size:14px">${ago(o.t)}</span></span><button class="pill" id="calo" style="min-height:44px">Samakan lagi</button></div>`;$('calo').onclick=()=>{st.calo=1;calUI();$('calin').focus()};return}
+  $('cal').innerHTML=`<div class="row sp"><b>${o?'Selisih Exness '+(o.v>=0?'+':'−')+Math.abs(o.v).toFixed(2):'Samakan dengan harga Exness'}</b>${o?`<span class="pill ${old?'g':'b'}">${old?'Perlu disamakan lagi':'Disamakan '+ago(o.t)}</span>`:'<span class="pill g">Belum disamakan</span>'}</div>
+<p class="mut" style="margin:6px 0 10px;font-size:15px">${st.sym=='XAUUSD'&&src()=='binance'?'Harga di sini dari token emas XAUT, bisa berbeda puluhan dolar dari Exness.':'Harga di sini bukan dari Exness, jadi bisa sedikit berbeda.'} Isi harga BID di MT5 sekarang, lalu Entry, SL, dan TP ikut digeser.</p>
+<div class="lot"><input id="calin" inputmode="decimal" aria-label="Harga BID Exness sekarang" placeholder="Contoh ${S().q[0].toFixed(2)}" value="${esc(st.calv||'')}"><button class="btn" id="calok" style="flex:none">Samakan</button></div>`;$('calin').oninput=e=>st.calv=e.target.value;$('calok').onclick=()=>calib($('calin').value)}
+function setUI(){const k=store.get('key','');$('setb').innerHTML=`<section class="card"><h2>Sumber harga</h2><p class="mut" style="margin:8px 0 12px">Sekarang: <b style="color:var(--ink)">${k?'Twelve Data (harga spot, tiap '+POLL+' detik)':'Binance data publik (token emas XAUT, BTC), hampir tiap detik'}</b></p>
+<label for="key"><b>API key Twelve Data</b> <span class="mut">(opsional)</span></label><p class="mut" style="margin:4px 0 8px;font-size:15px">Daftar gratis di twelvedata.com, lalu tempel key di sini. Kalau paket gratis menolak XAU/USD, kosongkan lagi. Key hanya disimpan di HP ini.</p>
+<div class="lot"><input id="key" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(k)}" placeholder="API key"><button class="btn" id="keyok" style="flex:none">Simpan</button></div></section>
+<section class="card"><h2>Spread akun Exness</h2><p class="mut" style="margin:8px 0 12px">Dipakai untuk menghitung entry, SL, dan TP. Lihat selisih BID dan ASK di MT5.</p><div class="lot"><input id="spr" inputmode="decimal" aria-label="Spread ${st.sym} dalam dolar" value="${spreadOf(st.sym)}"><button class="btn" id="sprok" style="flex:none">Simpan ${st.sym}</button></div></section>
+<section class="card"><h2>Pasang di layar utama</h2><p class="mut" style="margin-top:8px">Di Safari: tombol Bagikan, lalu Tambah ke Layar Utama. Sinyal dan bunyi hanya diperbarui selama website terbuka; saat dibuka lagi, semuanya langsung dihitung ulang.</p></section>`;
+  $('keyok').onclick=()=>{store.set('key',$('key').value.trim());D=null;for(const s in F)delete F[s];st.view='dash';st.calv='';draw();start()};
+  $('sprok').onclick=()=>{const n=parseFloat($('spr').value.replace(',','.'));if(!(n>=0)||n>SYM[st.sym].min*4)return toast('Spread tidak wajar, periksa lagi');store.set('spread-'+st.sym,n);if(F[st.sym]?.bars.length)publish(st.sym,true);toast('Spread disimpan')}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastMsg>8000)start()});
+setInterval(()=>{if(!document.hidden&&Date.now()-lastMsg>75000)start()},10000);
+draw();start();
+}
+</script>
+</body>
+</html>
