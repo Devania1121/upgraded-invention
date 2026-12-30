@@ -15,6 +15,12 @@ function emT(B,tf){let a=null,b;return B.map(k=>{const c=k[4];if(a==null)a=b=c;e
 function trendD1(B){let e=null,at=0,p=null;const h=[],o=[];for(const b of B){e=e==null?b[4]:e+(b[4]-e)*2/51;const r=p?Math.max(b[2]-b[3],Math.abs(b[2]-p[4]),Math.abs(b[3]-p[4])):b[2]-b[3];at=p?at+(r-at)/14:r;p=b;h.push(e);const q=h[h.length-4];o.push([b[0]+86400,q==null?0:b[4]>e&&e>q?1:b[4]<e&&e<q?-1:0,e,b[4],(b[4]-e)/(at||1)])}return o}
 /* gerbang: 1 / -1 hanya kalau tren harian, H4 dan H1 kompak dan harga minimal 1 ATR harian dari EMA50 harian */
 function gate(D1,H4,H1){const d=trendD1(D1),g=emT(H4,14400);let i=0,j=0;return emT(H1,3600).map(([t,h])=>{while(i<d.length&&d[i][0]<=t)i++;while(j<g.length&&g[j][0]<=t)j++;const x=d[i-1],y=j?g[j-1][1]:0,s=x?x[1]:0,k=x?x[4]*(s||Math.sign(x[4])):0;return[t,s&&h==s&&y==s&&k>=1?s:0,{d1:s,h4:y,h1:h,far:k,ema:x?x[2]:0,px:x?x[3]:0}]})}
+/* jadwal berita besar AS, jam New York (sumber: bls.gov dan federalreserve.gov) */
+const nthSun=(y,m,n)=>{const d=new Date(Date.UTC(y,m,1));return Date.UTC(y,m,1+(7-d.getUTCDay())%7+7*(n-1))/1e3};
+const NY=(s,h)=>{const t=Date.parse(s+'T00:00:00Z')/1e3,y=+s.slice(0,4);return t+(h+(t>=nthSun(y,2,2)&&t<nthSun(y,10,1)?4:5))*3600};
+const NEWS=[['CPI',8.5,'2027-01-13 2027-02-11 2027-03-10 2027-04-13 2027-05-12 2027-06-10 2027-07-14 2027-08-11 2027-09-14 2027-10-14 2027-11-10 2027-12-10'],['NFP',8.5,'2027-01-08 2027-02-05 2027-03-05 2027-04-02 2027-05-07 2027-06-04 2027-07-02 2027-08-06 2027-09-03 2027-10-08 2027-11-05 2027-12-03'],['FOMC',14,'2027-01-27 2027-03-17 2027-04-28 2027-06-09 2027-07-28 2027-09-15 2027-11-17 2028-01-26']].flatMap(([k,h,s])=>s.split(' ').map(d=>[NY(d,h),k])).sort((a,b)=>a[0]-b[0]);
+/* tidak ada sinyal baru dari 4 jam sebelum sampai 15 menit sesudah berita */
+const newsAt=t=>NEWS.find(([e])=>t>=e-14400&&t<e+900)||null;
 class Engine{
   constructor(mode,spr,trend,dig=2){Object.assign(this,{mode,m:MODES[mode],spr,trend,dig,b:[],av:0,atr:0,real:0,e20:0,e50:0,rsi:50,g:0,l:0,pd:0,md:0,adx:0,cur:null,hist:[],ti:0})}
   dir(t){while(this.ti<this.trend.length&&this.trend[this.ti][0]<=t)this.ti++;return this.ti?this.trend[this.ti-1][1]:0}
@@ -39,7 +45,7 @@ class Engine{
     if(this.real++&&p){this.atr+=(Math.max(k[2]-k[3],Math.abs(k[2]-p[4]),Math.abs(k[3]-p[4]))-this.atr)/14;this.e20+=(k[4]-this.e20)*2/21;this.e50+=(k[4]-this.e50)*2/51;const up=k[2]-p[2],dn=p[3]-k[3];this.pd+=((up>dn&&up>0?up:0)-this.pd)/14;this.md+=((dn>up&&dn>0?dn:0)-this.md)/14;this.adx+=(100*Math.abs(this.pd-this.md)/((this.pd+this.md)||1)-this.adx)/14;const d=k[4]-p[4];this.g+=(Math.max(d,0)-this.g)/14;this.l+=(Math.max(-d,0)-this.l)/14;this.rsi=this.g+this.l?100*this.g/(this.g+this.l):50}
     else{this.atr=k[2]-k[3];this.e20=this.e50=k[4]}
     if(this.real<=60)this.av=((this.av||0)*(this.real-1)+this.atr)/this.real;else this.av+=(this.atr-this.av)/200;const tr=this.dir(t);let d=0;
-    if(!this.cur&&this.real>=(this.m.tf==300?110:50)&&openHour(k[0],this.m)){const R=r||this.range();d=this.read(k,R);if(d&&(!this.side(d,tr)||!this.pass(d,k)))d=0;
+    if(!this.cur&&this.real>=(this.m.tf==300?110:50)&&openHour(k[0],this.m)&&!newsAt(t)){const R=r||this.range();d=this.read(k,R);if(d&&(!this.side(d,tr)||!this.pass(d,k)))d=0;
       if(d){const sp=this.spr(k[4]),risk=Math.max(this.m.sl*this.atr,8*sp),e=k[4]+(d>0?sp:0),f=x=>+x.toFixed(this.dig),sl=f(e-d*risk);
         const x=this.ext(d,k);this.cur={id:this.mode+t,gr:this.grade(x),x,adx:this.adx,mode:this.mode,d,e:f(e),risk,sl,sl0:sl,tps:this.m.tps.map(x=>f(e+d*x*risk)),h:0,g:0,left:1,ev:[],lvl:this.m.kind=='pull'?f(this.e20):d>0?R.hi:R.lo,rsi:Math.round(this.rsi),e20:this.e20,e50:this.e50,tr,t,age:0}}}
     this.b.push(k);if(this.b.length>900)this.b.splice(0,400)}
@@ -159,6 +165,8 @@ async function run(env, now) {
   if (!c) return;
   const o = c.o || {}, d = new Date(now * 1000), w = d.getUTCDay(), h = d.getUTCHours(), day = now % 86400;
   if (o.malam && day == 46800) await push(c, { t: 'Sudah catat uang hari ini?', b: 'Catat pemasukan dan pengeluaran sebentar, biar tidak lupa.', g: 'malam' });
+  const nb = o.berita !== 0 && NEWS.find(x => x[0] - now == 1800);
+  if (nb) await push(c, { t: `${nb[1]} 30 menit lagi`, b: `Keluar ${wib(nb[0])}. Jangan buka posisi emas baru. Kalau masih pegang posisi, pastikan SL terpasang.`, g: 'berita' });
   if (w == 6 || (w == 5 && h >= 23) || (w == 0 && h < 22)) return; /* pasar tutup */
   await sleep(2500);
   let data = await load(now);
