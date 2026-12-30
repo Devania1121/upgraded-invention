@@ -1,0 +1,22 @@
+name: Notifikasi
+on:
+  schedule:
+    - cron: '1-56/5 0-21 * * 1-5'
+    - cron: '1-56/5 22-23 * * 0-4'
+    - cron: '11 1,2,13 * * 0,6'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: notifikasi
+jobs:
+  kirim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/robot.mjs" -o robot.mjs
+          node robot.mjs
+        env:
+          KODE: ${{ secrets.KODE }}
+          GITHUB_TOKEN: ${{ github.token }}
