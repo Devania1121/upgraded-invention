@@ -1,11 +1,12 @@
 /* robot.mjs: robot notifikasi Arah Pasar untuk GitHub Actions. Dibuat otomatis, jangan diubah manual */
 /* ===== Mesin sinyal XAUUSD =====
-   Tembusan searah tren besar: candle tutup melewati harga tertinggi/terendah n candle sebelumnya,
-   dan arah harian, H4, serta H1 harus kompak (lihat gate). h = jam London.
-   SL = sl x ATR14. TP dalam kelipatan SL, w = porsi yang ditutup. Setelah TP1, SL pindah ke entry. max = batas umur posisi (candle), wm = candle pemanasan. */
+   Order stop searah tren besar: Buy Stop di titik tertinggi / Sell Stop di titik terendah 288 candle M5 terakhir (sekitar 1 hari),
+   hanya kalau arah harian, H4, dan H1 kompak (lihat gate). Level dikunci per blok 4 jam UTC (ord). h = jam London.
+   SL = sl x ATR14. TP dalam kelipatan SL, w = porsi yang ditutup. Setelah TP1, SL pindah ke entry. max = batas umur posisi (candle), wm = candle pemanasan.
+   b15 hanya untuk angka indikator M15 dan level 2 hari, tidak membuat order. */
 const MODES={
-  b5:{name:'Scalping M5',tf:300,kind:'brk',n:288,tr:1,h:[1,21],f:'',sl:4,tps:[1,3,8],w:[.25,.25,.5],max:216,wm:60},
-  b15:{name:'Intraday M15',tf:900,kind:'brk',n:192,tr:1,h:[1,21],f:'',sl:4,tps:[1,3,8],w:[.25,.25,.5],max:144,wm:44}};
+  b5:{name:'Order M5',tf:300,n:288,h:[1,21],ord:14400,sl:3,tps:[1,4,10],w:[.25,.25,.5],max:216,wm:60},
+  b15:{name:'M15',tf:900,n:192,h:[1,21],off:1,sl:3,tps:[1,4,10],w:[.25,.25,.5],max:144,wm:44}};
 const lastSun=(y,m)=>{const d=new Date(Date.UTC(y,m+1,0,1));return d/1000-d.getUTCDay()*86400};
 const londonOff=t=>{const y=new Date(t*1000).getUTCFullYear();return t>=lastSun(y,2)&&t<lastSun(y,9)?3600:0};
 const openHour=(t,m)=>{const h=Math.floor((t+londonOff(t))/3600)%24;return h>=m.h[0]&&h<m.h[1]};
@@ -22,7 +23,7 @@ const NEWS=[['CPI',8.5,'2027-01-13 2027-02-11 2027-03-10 2027-04-13 2027-05-12 2
 /* tidak ada sinyal baru dari 4 jam sebelum sampai 15 menit sesudah berita */
 const newsAt=t=>NEWS.find(([e])=>t>=e-14400&&t<e+900)||null;
 class Engine{
-  constructor(mode,spr,trend,dig=2){Object.assign(this,{mode,m:MODES[mode],spr,trend,dig,b:[],av:0,atr:0,real:0,e20:0,e50:0,rsi:50,g:0,l:0,pd:0,md:0,adx:0,cur:null,hist:[],ti:0})}
+  constructor(mode,spr,trend,dig=2){Object.assign(this,{mode,m:MODES[mode],spr,trend,dig,b:[],av:0,atr:0,real:0,e20:0,e50:0,rsi:50,g:0,l:0,pd:0,md:0,adx:0,cur:null,ord:null,hist:[],ti:0})}
   dir(t){while(this.ti<this.trend.length&&this.trend[this.ti][0]<=t)this.ti++;return this.ti?this.trend[this.ti-1][1]:0}
   range(){const n=this.m.n;if(!n||this.b.length<n)return null;let hi=-1e9,lo=1e9;for(let i=this.b.length-n;i<this.b.length;i++){const x=this.b[i];if(x[2]>hi)hi=x[2];if(x[3]<lo)lo=x[3]}return{hi,lo}}
   past(k){this.b.push(k)} /* isi awal batas tertinggi/terendah dari candle H1 */
@@ -32,23 +33,21 @@ class Engine{
     while(d*(g-s.tps[s.h])>=0){s.g+=this.m.w[s.h]*this.m.tps[s.h];s.left-=this.m.w[s.h];s.h++;s.ev.push([t,'TP'+s.h]);if(s.h==s.tps.length)return this.end(t,'TP'+s.h,s.tps[s.h-1]);s.sl=s.e}}
   check(k,t){const c=this.cur;if(!c)return;const x=c.d>0?0:this.spr(k[4]);this.hit(k[1]+x,k[2]+x,k[3]+x,t)}
   end(t,res,px){const s=this.cur;s.res=res;s.out=px;s.t2=t;s.r=s.g+(s.h==s.tps.length?0:s.left*s.d*(px-s.e)/s.risk);this.hist.push(s);this.cur=null}
-  /* arah candle k menurut aturan; dipakai saat candle tutup dan untuk "siap-siap" */
-  read(k,r){const m=this.m,c=k[4],bd=Math.abs(c-k[1])/(this.atr||1);
-    if(m.kind=='pull'){const u=this.e20>this.e50;return bd>m.bd&&(u?k[3]<=this.e20&&c>this.e20&&c>k[1]:k[2]>=this.e20&&c<this.e20&&c<k[1])?(u?1:-1):0}
-    return r?(c>r.hi?1:c<r.lo?-1:0):0}
-  /* jarak dari EMA20 dalam ATR; live = candle k belum masuk hitungan */
-  ext(d,k,live){let e=this.e20,a=this.atr;if(live){const p=this.b[this.b.length-1];e+=(k[4]-e)*2/21;if(p)a+=(Math.max(k[2]-k[3],Math.abs(k[2]-p[4]),Math.abs(k[3]-p[4]))-a)/14}return d*(k[4]-e)/(a||1)}
   /* mutu: A kalau harga harian juga di sisi yang sama dari rata-rata 200 hari */
   grade(d){return this.ti&&this.trend[this.ti-1][2].up==d?'A':'B'}
-  side(d,tr){return this.m.tr==1?d==tr:this.m.tr==2?d!=-tr:true}
-  pass(d,k,live){const m=this.m;if(m.ax&&this.adx<m.ax)return false;if(m.xt&&this.ext(d,k,live)<m.xt)return false;if(m.f=='quiet'){const a=this.calm();return a!=null&&this.atr<a}if(m.f=='ema')return d*(this.e20-this.e50)>0&&d*(k[4]-this.e20)>0;if(m.f=='body')return Math.abs(k[4]-k[1])>this.atr;return true}
-  bar(k){const t=k[0]+this.m.tf,p=this.b[this.b.length-1],r=this.cur?null:this.range();this.check(k,t);if(this.cur&&++this.cur.age>=this.m.max)this.end(t,'Waktu habis',k[4]+(this.cur.d>0?0:this.spr(k[4])));
+  /* order yang berlaku untuk candle yang mulai t; null kalau belum ada arah, di luar jam, atau dekat berita */
+  order(t){const m=this.m;if(m.off||this.cur||this.real<m.wm)return this.ord=null;const q=Math.floor(t/m.ord);
+    if(!this.ord||this.ord.q!=q){this.ord=null;const d=this.dir(t),r=d&&this.range();if(r){const e=d>0?r.hi:r.lo,risk=Math.max(m.sl*this.atr,8*this.spr(e)),f=x=>+x.toFixed(this.dig);this.ord={q,d,t,e:f(e),risk,sl:f(e-d*risk),tps:m.tps.map(x=>f(e+d*x*risk)),gr:this.grade(d),rsi:Math.round(this.rsi)}}}
+    return this.ord&&openHour(t,m)&&!newsAt(t+m.tf)?this.ord:null}
+  /* candle k menyentuh harga order: posisi terbuka. Buy Stop dipicu harga ask, Sell Stop harga bid */
+  fill(k){const o=this.order(k[0]);if(!o)return;const d=o.d,sp=this.spr(k[4]);if(d*((d>0?k[2]+sp:k[3])-o.e)<0)return;
+    const op=k[1]+(d>0?sp:0),e=d*(op-o.e)>0?+op.toFixed(this.dig):o.e,y=d>0?0:sp,w=(d>0?k[3]:k[2])+y;
+    this.cur={id:this.mode+k[0],mode:this.mode,d,e,lvl:o.e,risk:Math.abs(e-o.sl),sl:o.sl,sl0:o.sl,tps:o.tps,gr:o.gr,rsi:o.rsi,h:0,g:0,left:1,ev:[],t:k[0]+1,age:1};this.ord=null;
+    if(d*(w-o.sl)<=0&&!(d*(k[4]+y-o.sl)>0&&d*(op-o.e)<0))this.end(k[0]+this.m.tf,'SL',o.sl)}
+  bar(k){const t=k[0]+this.m.tf,p=this.b[this.b.length-1];if(this.cur){this.check(k,t);if(this.cur&&++this.cur.age>=this.m.max)this.end(t,'Waktu habis',k[4]+(this.cur.d>0?0:this.spr(k[4])))}else this.fill(k);
     if(this.real++&&p){this.atr+=(Math.max(k[2]-k[3],Math.abs(k[2]-p[4]),Math.abs(k[3]-p[4]))-this.atr)/14;this.e20+=(k[4]-this.e20)*2/21;this.e50+=(k[4]-this.e50)*2/51;const up=k[2]-p[2],dn=p[3]-k[3];this.pd+=((up>dn&&up>0?up:0)-this.pd)/14;this.md+=((dn>up&&dn>0?dn:0)-this.md)/14;this.adx+=(100*Math.abs(this.pd-this.md)/((this.pd+this.md)||1)-this.adx)/14;const d=k[4]-p[4];this.g+=(Math.max(d,0)-this.g)/14;this.l+=(Math.max(-d,0)-this.l)/14;this.rsi=this.g+this.l?100*this.g/(this.g+this.l):50}
     else{this.atr=k[2]-k[3];this.e20=this.e50=k[4]}
-    if(this.real<=60)this.av=((this.av||0)*(this.real-1)+this.atr)/this.real;else this.av+=(this.atr-this.av)/200;const tr=this.dir(t);let d=0;
-    if(!this.cur&&this.real>=this.m.wm&&openHour(k[0],this.m)&&!newsAt(t)){const R=r||this.range();d=this.read(k,R);if(d&&(!this.side(d,tr)||!this.pass(d,k)))d=0;
-      if(d){const sp=this.spr(k[4]),risk=Math.max(this.m.sl*this.atr,8*sp),e=k[4]+(d>0?sp:0),f=x=>+x.toFixed(this.dig),sl=f(e-d*risk);
-        const x=this.ext(d,k);this.cur={id:this.mode+t,gr:this.grade(d),x,adx:this.adx,mode:this.mode,d,e:f(e),risk,sl,sl0:sl,tps:this.m.tps.map(x=>f(e+d*x*risk)),h:0,g:0,left:1,ev:[],lvl:this.m.kind=='pull'?f(this.e20):d>0?R.hi:R.lo,rsi:Math.round(this.rsi),e20:this.e20,e50:this.e50,tr,t,age:0}}}
+    if(this.real<=60)this.av=((this.av||0)*(this.real-1)+this.atr)/this.real;else this.av+=(this.atr-this.av)/200;
     this.b.push(k);if(this.b.length>900)this.b.splice(0,400)}
 }
 /* ===== Notifikasi HP dari GitHub Actions =====
@@ -113,13 +112,15 @@ function engine(mode, data, until) {
   return e;
 }
 
-/* semua candle dalam 1 jam terakhir yang memenuhi syarat; posisi yang jalan diambil dari catatan, bukan ditebak ulang */
-function calon(mode, data, now) {
-  const e = engine(mode, { ...data, m5: [], m15: [] }, now), tf = MODES[mode].tf, B = data[tf == 300 ? 'm5' : 'm15'].filter(b => b[0] + tf <= now), o = [];
-  for (const h of data.h1) if (B.length && h[0] + 3600 <= B[0][0]) for (let i = 0; i < 3600 / tf; i++) e.past([h[0] + i * tf, h[1], h[2], h[3], h[4]]);
-  for (const b of B) { e.bar(b); if (e.cur) { if (e.cur.t > now - 3600) o.push(e.cur); e.cur = null } }
-  return o;
+/* order yang berlaku sekarang. Posisi yang jalan diambil dari catatan, jadi mesin tidak menyimpan posisi */
+function orderNow(data, now) {
+  const e = engine('b5', { ...data, m5: [], m15: [] }, now), B = data.m5.filter(b => b[0] + 300 <= now), t = Math.floor(now / 300) * 300;
+  for (const h of data.h1) if (B.length && h[0] + 3600 <= B[0][0]) for (let i = 0; i < 12; i++) e.past([h[0] + i * 300, h[1], h[2], h[3], h[4]]);
+  for (const b of B) { e.bar(b); e.cur = null }
+  return e.order(t);
 }
+/* sampai kapan order boleh terpasang: akhir jam sinyal atau 4 jam sebelum berita besar */
+function sampai(now) { let t = Math.floor(now / 300) * 300; for (let i = 0; i < 288 && openHour(t, MODES.b5) && !newsAt(t + 300); i++) t += 300; return t }
 /* ---------- XAUUSD ---------- */
 async function load() {
   const [m5, m15, h1, h4, d1, m1] = await Promise.all([bars('5m', 400), bars('15m', 220), bars('1h', 168), bars('4h', 180), bars('1d', 500), bars('1m', 300)]);
@@ -140,39 +141,46 @@ function track(s, data, now) {
 }
 function gold(S, data, now, o, out) {
   const g = gate(data.d1.filter(b => b[0] + 86400 <= now), data.h4.filter(b => b[0] + 14400 <= now), data.h1.filter(b => b[0] + 3600 <= now)).at(-1), px = data.m1.at(-1)?.[4];
+  const nama = x => `${arah(x.d)} STOP`, lvl = x => `Harga ${f(x.e)}\nSL ${f(x.sl)} (−${pips(x.risk)} pips)\nTP1 ${f(x.tps[0])}, TP2 ${f(x.tps[1])}, TP3 ${f(x.tps[2])}`;
+  const kabar = s => {
+    if (o.tp === 0) return;
+    const nm = `${arah(s.d)} dari ${f(s.e)}`;
+    out.push(!s.res ? { t: `✅ TP${s.h} kena`, b: `${nm}. ${s.h == 1 ? `Pindahkan SL sisa posisi ke entry ${f(s.e)}` : 'SL tetap di entry'}. Kalau TP belum otomatis, tutup seperempat posisi.`, g: 'pos' }
+      : /^TP\d$/.test(s.res) ? { t: `✅ ${s.res} kena, posisi selesai`, b: `${nm}, tutup di ${f(s.out)}.`, g: 'pos' }
+      : s.res == 'SL' ? { t: '❌ Kena SL', b: `${nm}, tutup di ${f(s.out)}, −${pips(s.out - s.e)} pips. Tunggu order berikutnya.`, g: 'pos' }
+      : s.res == 'Waktu habis' ? { t: '⏱ Batas waktu, tutup posisi', b: `${nm}. Tutup sisa posisi di sekitar ${f(s.out)}.`, g: 'pos' }
+      : { t: '⚪ Posisi selesai', b: `${nm}. Sisa posisi tutup di harga entry (${s.res}).`, g: 'pos' });
+  };
   /* 1. posisi yang jalan */
-  for (const s of S.sinyal) if (!s.res) {
-    if (!track(s, data, now) || s.skip || o.tp === 0) continue;
-    const nm = `${arah(s.d)} ${MODES[s.mode].name} yang masuk ${wib(s.t)}`;
-    out.push(!s.res ? { t: `✅ TP${s.h} kena`, b: `${nm}. Harga ${f(s.tps[s.h - 1])}. Tutup seperempat posisi. ${s.h == 1 ? `Pindahkan SL ke entry ${f(s.e)}` : 'SL tetap di entry'}.`, g: s.id }
-      : /^TP\d$/.test(s.res) ? { t: `✅ ${s.res} kena`, b: `${nm}. Posisi selesai di ${f(s.out)}.`, g: s.id }
-      : s.res == 'SL' ? { t: '❌ Kena SL', b: `${nm}. Tutup di ${f(s.out)}, −${pips(s.out - s.e)} pips.`, g: s.id }
-      : s.res == 'Waktu habis' ? { t: '⏱ Batas waktu', b: `${nm} sudah sampai batas waktu. Tutup di sekitar ${f(s.out)}.`, g: s.id }
-      : { t: '⚪ Posisi selesai', b: `${nm}. Sisa posisi tutup di harga entry (${s.res}).`, g: s.id });
+  for (const s of S.sinyal) if (!s.res && track(s, data, now) && !s.skip) kabar(s);
+  /* 2. order terpasang: sudah tersentuh? */
+  const sudahSL = () => S.sinyal.filter(y => !y.skip && y.res && dy(y.t2) == dy(now) && y.r < -.001).length;
+  if (S.order) {
+    const w = S.order, m1 = data.m1[0]?.[0] <= w.last, z = m1 ? 60 : 300, B = (m1 ? data.m1 : data.m5).filter(k => k[0] + z <= now && k[0] >= w.last && k[0] < w.til), y = w.d > 0 ? SPREAD : 0;
+    for (const k of B) {
+      w.last = k[0] + z;
+      if (w.d * ((w.d > 0 ? k[2] + y : k[3]) - w.e) < 0) continue;
+      const op = k[1] + y, e = w.d * (op - w.e) > 0 ? +op.toFixed(2) : w.e, s = { id: 'o' + w.t, mode: 'b5', d: w.d, e, sl: w.sl, sl0: w.sl, risk: Math.abs(e - w.sl), tps: w.tps, gr: w.gr, t: k[0], h: 0, g: 0, left: 1, ev: [], age: 1, last: k[0] + z, ca: k[0], skip: '' };
+      S.sinyal.push(s); delete S.order;
+      out.push({ t: `${s.d > 0 ? '🟢' : '🔴'} ${arah(s.d)} jalan di ${f(s.e)}`, b: `Order ${nama(s)} tersentuh ${wib(s.t)}. SL ${f(s.sl)}, TP1 ${f(s.tps[0])}, TP2 ${f(s.tps[1])}, TP3 ${f(s.tps[2])}. Kalau belum pasang order, jangan dikejar.`, g: 'pos' });
+      if (track(s, data, now)) kabar(s);
+      break;
+    }
   }
-  /* 2. sinyal baru, dicari sampai 1 jam ke belakang karena jadwal GitHub bisa telat */
-  const L = ['b15', 'b5'].flatMap(m => calon(m, data, now)).filter(s => s.t >= S.mulai - 300 && !S.sinyal.some(x => x.id == s.id)).sort((a, b) => a.t - b.t || (a.mode == 'b15' ? -1 : 1));
-  for (const x of L) {
-    if (S.sinyal.some(y => y.mode == x.mode && (!y.res || y.t2 > x.t))) continue; /* jenis ini masih punya posisi */
-    const s = { id: x.id, mode: x.mode, d: x.d, e: x.e, sl: x.sl0, sl0: x.sl0, risk: x.risk, tps: x.tps, gr: x.gr, t: x.t, h: 0, g: 0, left: 1, ev: [], age: 0, last: x.t, ca: x.t }, K = S.sinyal.filter(y => !y.skip || y.skip == 'telat');
-    const sl = K.filter(y => y.res && y.t2 <= s.t && dy(y.t2) == dy(s.t) && y.r < -.001).length, buka = K.some(y => !y.res || y.t2 > s.t);
-    track(s, data, now);
-    const jauh = s.d * (px + (s.d > 0 ? SPREAD : 0) - s.e) / s.risk, umur = Math.round((now - s.t) / 60), basi = !!s.res || s.h > 0 || Math.abs(jauh) >= .2 || now - s.t > (MODES[s.mode].tf == 300 ? 900 : 1800);
-    s.skip = sl >= 2 ? 'sl' : buka ? 'pos' : basi ? 'telat' : '';
-    S.sinyal.push(s);
-    const up = s.d > 0, nm = `${MODES[s.mode].name}, ${wib(s.t)}${umur > 1 ? ` (${umur} menit lalu)` : ''}`;
-    if (s.skip != 'pos') out.push(s.skip ? { t: `⏸ ${arah(s.d)} muncul, lewati`, b: `${nm}. ${s.skip == 'sl' ? 'Sudah 2 kali SL hari ini.' : `Notifikasi ini telat. Entry-nya ${f(s.e)}, harga sekarang ${f(px)}. Jangan dikejar.`}`, g: s.id }
-      : { t: `${up ? '🟢' : '🔴'} ${arah(s.d)} XAUUSD di ${f(s.e)}`, b: `${nm}\nSL ${f(s.sl)} (−${pips(s.risk)} pips)\nTP1 ${f(s.tps[0])}, TP2 ${f(s.tps[1])}, TP3 ${f(s.tps[2])}\n${s.gr == 'A' ? 'Kualitas kuat.' : 'Kualitas biasa, boleh dilewati atau setengah lot.'} Harga sekarang ${f(px)}, masih dekat entry.`, g: s.id });
-  }
-  /* 3. arah mulai kompak: siap-siap, paling banyak sekali sehari per arah */
-  const d = g?.[1] || 0, k = `arah${d}-${hari(now)}`;
-  if (d && d != S.arah && !S.kirim[k] && o.arah !== 0 && !S.sinyal.some(s => !s.res && !s.skip)) {
-    const r = engine('b5', data, now).range(), r2 = engine('b15', data, now).range(), lv = x => x ? f(d > 0 ? x.hi : x.lo) : '?', w = d > 0 ? 'di atas' : 'di bawah';
-    S.kirim[k] = now; out.push({ t: `Siap-siap ${arah(d)} XAUUSD`, b: `Harian, H4, dan H1 kompak ${d > 0 ? 'naik' : 'turun'}. Belum saatnya masuk.\nM5 tunggu tutup ${w} ${lv(r)}, M15 ${w} ${lv(r2)}.`, g: 'arah' });
+  /* 3. order baru, ganti, atau batal */
+  const jalan = S.sinyal.some(s => !s.res && !s.skip), n = jalan || sudahSL() >= 2 ? null : orderNow(data, now), w = S.order, d = g?.[1] || 0;
+  if (w && now >= w.til) delete S.order; /* sudah kedaluwarsa sendiri di MT5 */
+  else if (w && !n) { delete S.order; if (!newsAt(now + 300) && openHour(now, MODES.b5)) out.push({ t: `⚠️ Batalkan ${nama(w)} ${f(w.e)}`, b: 'Arah harian, H4, dan H1 sudah tidak kompak. Hapus order itu di MT5.', g: 'order' }) }
+  if (n && px && n.d * (px + (n.d > 0 ? SPREAD : 0) - n.e) < 0) {
+    const l = S.order, til = sampai(now);
+    if ((!l || l.d != n.d || Math.abs(l.e - n.e) > l.risk / 3) && til - now >= 1800) {
+      S.order = { d: n.d, e: n.e, sl: n.sl, tps: n.tps, risk: n.risk, gr: n.gr, t: now, last: Math.floor(now / 60) * 60, til };
+      out.push({ t: `${n.d > 0 ? '🟢' : '🔴'} ${l ? 'Ganti order: ' : 'Pasang '}${nama(n)} ${f(n.e)}`, b: `${lvl(n)}\nBerlaku sampai ${wib(til)}.${l ? ` Hapus order lama di ${f(l.e)}.` : ''} Harga sekarang ${f(px)}.`, g: 'order' });
+    }
   }
   S.arah = d;
   /* 4. kabar pagi */
-  if (o.pagi && jam(now, 8) && once(S, 'pagi', now) && g) { const a = x => x > 0 ? 'naik' : x < 0 ? 'turun' : 'campur', z = g[2]; out.push({ t: `Emas pagi ini ${px ? f(px) : ''}`.trim(), b: `Harian ${a(z.d1)}, H4 ${a(z.h4)}, H1 ${a(z.h1)}.\n${d ? `Semua kompak. Siap-siap cari ${arah(d)}.` : 'Belum kompak, tunggu dulu.'}`, g: 'pagi' }) }
+  if (o.pagi && jam(now, 8) && once(S, 'pagi', now) && g) { const a = x => x > 0 ? 'naik' : x < 0 ? 'turun' : 'campur', z = g[2]; out.push({ t: `Emas pagi ini ${px ? f(px) : ''}`.trim(), b: `Harian ${a(z.d1)}, H4 ${a(z.h4)}, H1 ${a(z.h1)}.\n${d ? `Semua kompak. Yang dicari ${arah(d)}.` : 'Belum kompak, tunggu dulu.'}`, g: 'pagi' }) }
   return { px, d };
 }
 /* jendela 3 jam sejak jam WIB tertentu, sekali sehari */
@@ -232,14 +240,14 @@ async function run(now = Math.floor(Date.now() / 1000)) {
   if (nb && !S.kirim['n' + nb[0]]) { S.kirim['n' + nb[0]] = now; out.push({ t: `${nb[1]} keluar ${wib(nb[0])}`, b: 'Berita besar sebentar lagi. Jangan buka posisi emas baru. Kalau masih pegang posisi, pastikan SL terpasang.', g: 'berita' }) }
   for (const [k, fn] of [['emas', () => antam(now)], ['crypto', () => crypto200(S, now)]]) if (o[k] !== 0 && (tes || (jam(now, 9) && !S.kirim[`${k}-${hari(now)}`]))) { const x = await coba(k, fn); if (x) { out.push(x); if (!tes) once(S, k, now) } }
   if (o.malam && jam(now, 20) && once(S, 'malam', now)) out.push({ t: 'Sudah catat uang hari ini?', b: 'Catat pemasukan dan pengeluaran sebentar, biar tidak lupa.', g: 'malam' });
-  if (tes) out.unshift({ t: 'Tes berhasil', b: `Robot GitHub sudah tersambung ke HP ini.${info?.px ? ` XAUUSD ${f(info.px)}. ${info.d ? `Arah kompak ${arah(info.d)}, tunggu sinyalnya.` : 'Belum ada arah yang kompak.'}` : ' Tapi harga emas belum bisa diambil.'}`, g: 'tes' });
+  if (tes) out.unshift({ t: 'Tes berhasil', b: `Robot GitHub sudah tersambung ke HP ini.${info?.px ? ` XAUUSD ${f(info.px)}. ${info.d ? `Arah kompak ${arah(info.d)}, tunggu notifikasi order.` : 'Belum ada arah yang kompak.'}` : ' Tapi harga emas belum bisa diambil.'}`, g: 'tes' });
   delete S.izin;
   for (const x of out) try { await push(c, x) } catch (e) { salah.push(e.message); if (e.izin) { S.izin = 'mati'; break } }
   for (const k in S.kirim) if (now - S.kirim[k] > 3 * 86400) delete S.kirim[k];
   S.sinyal = S.sinyal.slice(-300);
   /* posisi yang masih jalan cukup disimpan tiap 2 jam, supaya riwayat repo tidak penuh */
-  const inti = x => JSON.stringify({ ...x, sinyal: x.sinyal.map(s => s.res ? s : { ...s, last: 0, ca: 0, age: 0 }) }), A0 = JSON.parse(awal);
-  if (inti(S) != inti(A0) || A0.sinyal.some(s => !s.res && now - s.last > 7200)) await save(S, sha);
+  const inti = x => JSON.stringify({ ...x, order: x.order && { ...x.order, last: 0 }, sinyal: x.sinyal.map(s => s.res ? s : { ...s, last: 0, ca: 0, age: 0 }) }), A0 = JSON.parse(awal);
+  if (inti(S) != inti(A0) || [...A0.sinyal.filter(s => !s.res), ...(A0.order ? [A0.order] : [])].some(s => now - s.last > 7200)) await save(S, sha);
   console.log(`Selesai. ${out.length} notifikasi, ${salah.length} masalah.`); for (const x of salah) console.log('::warning::' + x);
   if (tes && salah.length) throw Error('Ada bagian yang gagal, lihat peringatan di atas.');
 }
